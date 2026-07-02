@@ -1,0 +1,1555 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Examen Final: Máquina Expendedora - Autómatas Finitos</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      }
+      body {
+        background-color: #0f111a;
+        color: #e2e8f0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        min-height: 100vh;
+        margin: 0;
+        padding: 30px 15px;
+        gap: 30px;
+      }
+
+      /* CONTENEDOR DE LA INTERFAZ DE LA MÁQUINA */
+      .maquina-vending {
+        display: flex;
+        background: #1a1d29;
+        border-radius: 24px;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+        border: 5px solid #2d334a;
+        max-width: 1200px;
+        width: 100%;
+        overflow: hidden;
+      }
+
+      /* VITRINA DE PRODUCTOS */
+      .vitrina {
+        flex: 2;
+        padding: 25px;
+        background: #131622;
+      }
+      .vitrina-header {
+        font-size: 22px;
+        font-weight: bold;
+        color: #ffffff;
+        margin-bottom: 20px;
+        border-bottom: 2px solid #2d334a;
+        padding-bottom: 10px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      /* CARRITO / INDICADOR DE COMPRA */
+      .carrito-status {
+        background: rgba(56, 189, 248, 0.1);
+        border: 1px solid #38bdf8;
+        padding: 10px 15px;
+        border-radius: 10px;
+        font-size: 14px;
+        color: #38bdf8;
+        margin-bottom: 15px;
+        font-weight: bold;
+        display: none;
+        animation: drop 0.3s ease-out;
+      }
+
+      .grid-productos {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+        gap: 15px;
+      }
+      .tarjeta-producto {
+        background: #1a1d29;
+        border: 2px solid #2d334a;
+        border-radius: 16px;
+        padding: 15px;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        position: relative;
+      }
+      .tarjeta-producto:hover {
+        border-color: #38bdf8;
+        transform: translateY(-4px);
+        background: #222738;
+      }
+      .tarjeta-producto.seleccionado {
+        border-color: #f59e0b !important;
+        background: #232a3d;
+        box-shadow: 0 0 12px rgba(245, 158, 11, 0.3);
+      }
+      .tarjeta-producto.bloqueado {
+        opacity: 0.5;
+        border-color: #334155;
+        cursor: not-allowed;
+        background: #151824;
+      }
+      .tarjeta-producto.sin-stock {
+        opacity: 0.3;
+        cursor: not-allowed;
+        border-color: #ef4444 !important;
+      }
+
+      .badge-estado {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        font-size: 10px;
+        padding: 2px 6px;
+        border-radius: 10px;
+        font-weight: bold;
+      }
+      .badge-bloqueado {
+        background: #475569;
+        color: #cbd5e1;
+      }
+      .badge-disponible {
+        background: #10b981;
+        color: white;
+        animation: pulse 1.5s infinite;
+      }
+
+      .producto-icono {
+        font-size: 42px;
+        margin-bottom: 10px;
+      }
+      .producto-nombre {
+        font-weight: bold;
+        font-size: 15px;
+        color: #ffffff;
+        margin-bottom: 4px;
+      }
+      .producto-precio {
+        color: #38bdf8;
+        font-weight: bold;
+        font-size: 16px;
+        margin-bottom: 6px;
+      }
+      .producto-faltante {
+        font-size: 11px;
+        color: #94a3b8;
+        margin-bottom: 8px;
+      }
+      .producto-stock {
+        font-size: 11px;
+        background: #2d334a;
+        padding: 3px 8px;
+        border-radius: 12px;
+        display: inline-block;
+        color: #cbd5e1;
+      }
+
+      /* PANEL DE CONTROL DE OPERACIONES */
+      .panel-operaciones {
+        flex: 1;
+        background: #222738;
+        border-left: 5px solid #2d334a;
+        padding: 25px;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+      }
+      .pantalla-led {
+        background: #090d16;
+        border: 2px solid #2d334a;
+        padding: 18px;
+        border-radius: 12px;
+        text-align: center;
+        box-shadow: inset 0 0 15px rgba(56, 189, 248, 0.15);
+      }
+      .led-estado-actual {
+        font-family: monospace;
+        font-size: 12px;
+        color: #64748b;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        margin-bottom: 4px;
+      }
+      .led-monto-acumulado {
+        font-family: monospace;
+        font-size: 36px;
+        color: #38bdf8;
+        font-weight: bold;
+        text-shadow: 0 0 10px rgba(56, 189, 248, 0.4);
+      }
+      .led-estado-codigo {
+        font-family: monospace;
+        font-size: 11px;
+        color: #10b981;
+        margin-top: 5px;
+        background: #131622;
+        padding: 2px 6px;
+        border-radius: 4px;
+        display: inline-block;
+      }
+
+      .seccion-titulo {
+        font-size: 12px;
+        font-weight: bold;
+        color: #94a3b8;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        margin-bottom: 10px;
+        display: flex;
+        justify-content: space-between;
+      }
+      .grid-monedas {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+      }
+      .btn-moneda {
+        background: #2d334a;
+        border: 1px solid #475569;
+        color: #ffffff;
+        padding: 12px 5px;
+        border-radius: 8px;
+        font-weight: bold;
+        cursor: pointer;
+        transition: all 0.1s;
+        font-size: 13px;
+      }
+      .btn-moneda:hover {
+        background: #475569;
+        border-color: #38bdf8;
+        transform: scale(1.03);
+      }
+
+      .btn-vuelto {
+        width: 100%;
+        padding: 14px;
+        font-weight: bold;
+        border-radius: 8px;
+        border: none;
+        cursor: pointer;
+        text-transform: uppercase;
+        font-size: 13px;
+        background: #10b981;
+        color: white;
+        transition: background 0.2s;
+      }
+      .btn-vuelto:hover {
+        background: #059669;
+      }
+
+      /* BANDEJAS */
+      .entrega-box {
+        background: #090d16;
+        border: 2px dashed #475569;
+        border-radius: 12px;
+        padding: 15px;
+        text-align: center;
+        min-height: 80px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        gap: 5px;
+      }
+      .entrega-box.activo {
+        border-color: #38bdf8;
+        background: rgba(56, 189, 248, 0.04);
+      }
+      .item-entregado {
+        color: #38bdf8;
+        font-weight: bold;
+        font-size: 14px;
+        animation: drop 0.3s ease-out;
+      }
+      .cambio-entregado {
+        color: #10b981;
+        font-size: 12px;
+        font-family: monospace;
+        font-weight: bold;
+      }
+
+      .consola-registro {
+        background: #090d16;
+        border-radius: 8px;
+        padding: 10px;
+        font-family: monospace;
+        font-size: 11px;
+        color: #94a3b8;
+        height: 100px;
+        overflow-y: auto;
+        border: 1px solid #2d334a;
+      }
+      .log-linea {
+        margin-bottom: 4px;
+      }
+
+      /* SUSTENTACIÓN CIENTÍFICA */
+      .sustentacion-teorica {
+        max-width: 1200px;
+        width: 100%;
+        background: #1a1d29;
+        border-radius: 24px;
+        border: 2px solid #2d334a;
+        padding: 35px;
+        box-shadow: 0 15px 40px rgba(0, 0, 0, 0.5);
+        display: flex;
+        flex-direction: column;
+        gap: 25px;
+      }
+      .titulo-seccion-formal {
+        color: #f59e0b;
+        border-bottom: 2px solid #2d334a;
+        padding-bottom: 12px;
+        margin: 0;
+        font-size: 24px;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+      }
+      .subtitulo-formal {
+        color: #38bdf8;
+        font-size: 18px;
+        margin: 10px 0 5px 0;
+        font-weight: bold;
+        border-left: 4px solid #38bdf8;
+        padding-left: 12px;
+      }
+      .cuadro-codigo {
+        background: #131622;
+        padding: 20px;
+        border-radius: 12px;
+        border: 1px solid #2d334a;
+        overflow-x: auto;
+        font-family: monospace;
+        font-size: 13px;
+        line-height: 1.6;
+        color: #cbd5e1;
+      }
+
+      .tabla-formal {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 10px;
+        background: #131622;
+        font-size: 13px;
+        border-radius: 8px;
+        overflow: hidden;
+      }
+      .tabla-formal th {
+        background: #2d334a;
+        color: #38bdf8;
+        text-align: left;
+        padding: 12px;
+        font-weight: bold;
+        border: 1px solid #475569;
+      }
+      .tabla-formal td {
+        padding: 12px;
+        border: 1px solid #2d334a;
+        color: #cbd5e1;
+      }
+      .tabla-formal tr:nth-child(even) {
+        background: #181b28;
+      }
+      .tabla-formal tr.resaltada {
+        background: rgba(245, 158, 11, 0.2) !important;
+      }
+
+      /* CONTENEDOR DIAGRAMA VECTORIAL SVG */
+      .diagrama-svg-box {
+        background: #090d16;
+        padding: 20px;
+        border-radius: 16px;
+        border: 1px solid #2d334a;
+        width: 100%;
+        display: flex;
+        justify-content: center;
+      }
+      svg {
+        width: 100%;
+        max-width: 950px;
+        height: auto;
+      }
+
+      /* Estilos de los estados del Grafo */
+      .state-circle {
+        fill: #1a1d29;
+        stroke: #64748b;
+        stroke-width: 3;
+        transition: all 0.3s ease;
+      }
+      .state-circle.active {
+        stroke: #38bdf8;
+        fill: #1e2638;
+        filter: drop-shadow(0px 0px 8px rgba(56, 189, 248, 0.6));
+      }
+      .state-circle.active-final {
+        stroke: #10b981;
+        fill: #142e24;
+        filter: drop-shadow(0px 0px 12px rgba(16, 185, 129, 0.8));
+      }
+
+      .state-text-main {
+        font-size: 16px;
+        font-weight: bold;
+        fill: #ffffff;
+        font-family: monospace;
+      }
+      .state-text-sub {
+        font-size: 10px;
+        fill: #94a3b8;
+        font-family: sans-serif;
+      }
+
+      /* Líneas y flechas */
+      .edge-line {
+        fill: none;
+        stroke: #475569;
+        stroke-width: 2;
+        transition: all 0.3s ease;
+      }
+      .edge-line.active {
+        stroke: #38bdf8;
+        stroke-width: 2.5;
+      }
+      .edge-line.active-alert {
+        stroke: #ef4444;
+        stroke-width: 2.5;
+        stroke-dasharray: 4;
+      }
+      .edge-line.active-success {
+        stroke: #10b981;
+        stroke-width: 2.5;
+      }
+
+      .label-text {
+        font-size: 10px;
+        fill: #64748b;
+        font-family: monospace;
+        transition: all 0.3s ease;
+      }
+      .label-text.active {
+        fill: #38bdf8;
+        font-weight: bold;
+      }
+      .label-text.active-alert {
+        fill: #ef4444;
+        font-weight: bold;
+      }
+
+      .grid-dijkstra {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        gap: 15px;
+        margin-top: 10px;
+      }
+      .card-dijkstra {
+        background: #131622;
+        border: 1px solid #2d334a;
+        border-radius: 12px;
+        padding: 15px;
+      }
+      .dijkstra-header {
+        display: flex;
+        justify-content: space-between;
+        font-weight: bold;
+        font-size: 14px;
+        border-bottom: 1px dashed #2d334a;
+        padding-bottom: 6px;
+        margin-bottom: 8px;
+      }
+      .dijkstra-ruta {
+        font-family: monospace;
+        font-size: 12px;
+        background: #090d16;
+        padding: 6px;
+        border-radius: 6px;
+        color: #10b981;
+        text-align: center;
+      }
+
+      /* SECCIÓN ANÁLISIS DINÁMICO POR PRODUCTO */
+      .analisis-producto-caja {
+        background: #131622;
+        border: 2px dashed #f59e0b;
+        border-radius: 16px;
+        padding: 25px;
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+        margin-top: 10px;
+      }
+      .mini-diagrama-box {
+        background: #090d16;
+        border: 1px solid #2d334a;
+        border-radius: 12px;
+        padding: 10px;
+        display: flex;
+        justify-content: center;
+      }
+
+      @keyframes drop {
+        0% {
+          transform: translateY(-30px);
+          opacity: 0;
+        }
+        100% {
+          transform: translateY(0);
+          opacity: 1;
+        }
+      }
+      @keyframes pulse {
+        0% {
+          opacity: 0.8;
+        }
+        50% {
+          opacity: 1;
+        }
+        100% {
+          opacity: 0.8;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="maquina-vending">
+      <div class="vitrina">
+        <div class="vitrina-header">
+          <span>MAQUINA EXPENDEDORA</span>
+          <span style="font-size: 12px; color: #94a3b8"
+            >MONEDA NACIONAL: PERÚ (SOLES)</span
+          >
+        </div>
+
+        <div class="carrito-status" id="carrito-notificacion"></div>
+
+        <div class="grid-productos" id="contenedor-productos"></div>
+      </div>
+
+      <div class="panel-operaciones">
+        <div class="pantalla-led">
+          <div class="led-estado-actual" id="led-mensaje">INGRESE MONEDAS</div>
+          <div class="led-monto-acumulado" id="led-saldo">S/. 0.00</div>
+          <div class="led-estado-codigo" id="led-estado-mef">
+            Estado Actual: ➔ q₀
+          </div>
+        </div>
+
+        <div>
+          <div class="seccion-titulo">
+            <span>1. Entrada de Efectivo</span><span>Monedas</span>
+          </div>
+          <div class="grid-monedas">
+            <button class="btn-moneda" onclick="depositarMoneda(0.1)">
+              S/. 0.10
+            </button>
+            <button class="btn-moneda" onclick="depositarMoneda(0.2)">
+              S/. 0.20
+            </button>
+            <button class="btn-moneda" onclick="depositarMoneda(0.5)">
+              S/. 0.50
+            </button>
+            <button class="btn-moneda" onclick="depositarMoneda(1.0)">
+              S/. 1.00
+            </button>
+            <button class="btn-moneda" onclick="depositarMoneda(2.0)">
+              S/. 2.00
+            </button>
+            <button class="btn-moneda" onclick="depositarMoneda(5.0)">
+              S/. 5.00
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <div class="seccion-titulo">
+            <span>2. Liquidación Financiera</span><span>Cierre de Ciclo</span>
+          </div>
+          <button class="btn-vuelto" onclick="ejecutarDarVuelto()">
+            Solicitar Cambio / Finalizar
+          </button>
+        </div>
+
+        <div>
+          <div class="seccion-titulo">
+            <span>3. Salida Física</span><span>Bandeja de Recogida</span>
+          </div>
+          <div class="entrega-box" id="bandeja-salida">
+            <span style="color: #475569; font-size: 12px" id="bandeja-vacia"
+              >Bandeja Vacía</span
+            >
+          </div>
+        </div>
+
+        <div>
+          <div class="seccion-titulo">
+            <span>Historial de Eventos del Autómata</span>
+          </div>
+          <div class="consola-registro" id="consola-log"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sustentacion-teorica">
+      <h2 class="titulo-seccion-formal">
+        Documentación de Ingeniería y Análisis de Autómatas
+      </h2>
+      <p>
+        Especificación matemática detallada y validación formal del
+        comportamiento de control de la máquina expendedora mediante una
+        <b>Máquina de Mealy con Estados Transitorios y Caminos de Regresión</b>.
+      </p>
+
+      <div class="subtitulo-formal">
+        1. Definición Formal Algebraica del Sistema
+      </div>
+      <div class="cuadro-codigo">
+        El sistema está gobernado por la sextupla matemática: M = (Q, Σ, Γ, δ,
+        ω, q₀)<br /><br />
+        • <b>Q (Conjunto de Estados):</b> { q₀, q₁, q₂, q_f }<br />
+        &nbsp;&nbsp; - <b>➔ q₀ (Reposo):</b> Saldo acumulado igual a S/.
+        0.00.<br />
+        &nbsp;&nbsp; - <b>q₁ (Crédito Insuficiente):</b> Saldo acumulado mayor a
+        S/. 0.00 pero inferior al precio del producto más económico disponible
+        (S/. 1.20).<br />
+        &nbsp;&nbsp; - <b>q₂ (Crédito Suficiente):</b> Saldo acumulado que
+        permite la existencia de al menos un producto comprable en la
+        vitrina.<br />
+        &nbsp;&nbsp; - <b>☉ q_f (Aceptación Transitorio):</b> Ciclo de entrega
+        de vuelto físico. Se comporta como un estado de aceptación definitivo
+        donde el contorno de doble anillo se activa al finalizar la
+        transacción.<br /><br />
+        • <b>Σ (Alfabeto de Entrada):</b> { m_0.10, m_0.20, m_0.50, m_1.00,
+        m_2.00, m_5.00, seleccionarProducto, btn_vuelto }<br />
+        • <b>Γ (Alfabeto de Salida):</b> { s_led, s_despacho, s_vuelto, s_error
+        }
+      </div>
+
+      <div class="subtitulo-formal">
+        2. Grafo General de Transición de Estados (Simbología Formal Completa
+        con Doble Círculo)
+      </div>
+
+      <div class="diagrama-svg-box">
+        <svg viewBox="0 0 950 280">
+          <defs>
+            <marker
+              id="arrow"
+              viewBox="0 0 10 10"
+              refX="6"
+              refY="5"
+              markerWidth="6"
+              markerHeight="6"
+              orient="auto-start-reverse"
+            >
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569" />
+            </marker>
+            <marker
+              id="arrow-active"
+              viewBox="0 0 10 10"
+              refX="6"
+              refY="5"
+              markerWidth="6"
+              markerHeight="6"
+              orient="auto-start-reverse"
+            >
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8" />
+            </marker>
+            <marker
+              id="arrow-alert"
+              viewBox="0 0 10 10"
+              refX="6"
+              refY="5"
+              markerWidth="6"
+              markerHeight="6"
+              orient="auto-start-reverse"
+            >
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#ef4444" />
+            </marker>
+            <marker
+              id="arrow-success"
+              viewBox="0 0 10 10"
+              refX="6"
+              refY="5"
+              markerWidth="6"
+              markerHeight="6"
+              orient="auto-start-reverse"
+            >
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#10b981" />
+            </marker>
+          </defs>
+
+          <path
+            d="M 20 140 L 75 140"
+            fill="none"
+            stroke="#f59e0b"
+            stroke-width="2"
+            marker-end="url(#arrow-active)"
+          />
+          <text
+            x="25"
+            y="125"
+            font-size="10"
+            fill="#f59e0b"
+            font-family="monospace"
+          >
+            Inicio
+          </text>
+
+          <circle
+            id="svg-q0"
+            cx="130"
+            cy="140"
+            r="45"
+            class="state-circle active"
+          />
+          <text x="130" y="135" text-anchor="middle" class="state-text-main">
+            q₀
+          </text>
+          <text x="130" y="152" text-anchor="middle" class="state-text-sub">
+            Saldo = 0.00
+          </text>
+          <text x="130" y="165" text-anchor="middle" class="state-text-sub">
+            (Reposo)
+          </text>
+
+          <path
+            id="svg-edge-q0-q1"
+            d="M 175 140 L 295 140"
+            class="edge-line"
+            marker-end="url(#arrow)"
+          />
+          <text
+            id="svg-label-q0-q1"
+            x="235"
+            y="130"
+            text-anchor="middle"
+            class="label-text"
+          >
+            Moneda &lt; S/.1.20
+          </text>
+
+          <circle id="svg-q1" cx="350" cy="140" r="45" class="state-circle" />
+          <text x="350" y="135" text-anchor="middle" class="state-text-main">
+            q₁
+          </text>
+          <text x="350" y="152" text-anchor="middle" class="state-text-sub">
+            Saldo &lt; S/.1.20
+          </text>
+          <text x="350" y="165" text-anchor="middle" class="state-text-sub">
+            (Insuficiente)
+          </text>
+
+          <path
+            id="svg-edge-q1-q2"
+            d="M 395 140 L 515 140"
+            class="edge-line"
+            marker-end="url(#arrow)"
+          />
+          <text
+            id="svg-label-q1-q2"
+            x="455"
+            y="130"
+            text-anchor="middle"
+            class="label-text"
+          >
+            Acumula ≥ S/.1.20
+          </text>
+
+          <circle id="svg-q2" cx="570" cy="140" r="45" class="state-circle" />
+          <text x="570" y="135" text-anchor="middle" class="state-text-main">
+            q₂
+          </text>
+          <text x="570" y="152" text-anchor="middle" class="state-text-sub">
+            Crédito Listo
+          </text>
+          <text x="570" y="165" text-anchor="middle" class="state-text-sub">
+            (Suficiente)
+          </text>
+
+          <path
+            id="svg-lazo-q2"
+            d="M 550 100 C 530 40, 610 40, 590 100"
+            class="edge-line"
+            marker-end="url(#arrow)"
+          />
+          <text
+            id="svg-label-lazo"
+            x="570"
+            y="32"
+            text-anchor="middle"
+            class="label-text"
+          >
+            Compra (Saldo restante ≥ S/.1.20)
+          </text>
+
+          <path
+            id="svg-arco-regresion"
+            d="M 550 182 C 490 235, 410 235, 365 183"
+            class="edge-line"
+            marker-end="url(#arrow)"
+          />
+          <text
+            id="svg-label-regresion"
+            x="460"
+            y="235"
+            text-anchor="middle"
+            class="label-text"
+          >
+            Compra (Saldo restante &lt; S/.1.20)
+          </text>
+
+          <path
+            id="svg-edge-q2-qf"
+            d="M 615 140 L 735 140"
+            class="edge-line"
+            marker-end="url(#arrow)"
+          />
+          <text
+            id="svg-label-q2-qf"
+            x="675"
+            y="130"
+            text-anchor="middle"
+            class="label-text"
+          >
+            btn_vuelto
+          </text>
+
+          <circle id="svg-qf" cx="790" cy="140" r="45" class="state-circle" />
+          <circle
+            cx="790"
+            cy="140"
+            r="39"
+            fill="none"
+            stroke="#64748b"
+            stroke-width="2"
+            id="svg-qf-inner"
+            style="transition: all 0.3s"
+          />
+          <text x="790" y="135" text-anchor="middle" class="state-text-main">
+            q_f
+          </text>
+          <text x="790" y="152" text-anchor="middle" class="state-text-sub">
+            Vuelto / Cierre
+          </text>
+          <text x="790" y="165" text-anchor="middle" class="state-text-sub">
+            ((Aceptación))
+          </text>
+
+          <path
+            id="svg-arco-epsilon"
+            d="M 780 96 C 650 -20, 260 -20, 140 96"
+            class="edge-line"
+            marker-end="url(#arrow)"
+          />
+          <text
+            id="svg-label-epsilon"
+            x="460"
+            y="12"
+            text-anchor="middle"
+            class="label-text"
+          >
+            ε (Limpieza automática instantánea a q₀)
+          </text>
+        </svg>
+      </div>
+
+      <div class="subtitulo-formal">
+        3. Matriz de Transición Global Corregida
+      </div>
+      <table class="tabla-formal">
+        <thead>
+          <tr>
+            <th>Estado Origen</th>
+            <th>Estímulo / Entrada</th>
+            <th>Condición Lógica de Validación Mecánica</th>
+            <th>Estado Destino (δ)</th>
+            <th>Acción / Salida Producida (ω)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><b>➔ q₀ (Reposo)</b></td>
+            <td>Cualquier Moneda</td>
+            <td>Primer ingreso de dinero al sistema</td>
+            <td><b>q₁ o q₂</b></td>
+            <td>s_led (Refleja saldo en pantalla)</td>
+          </tr>
+          <tr>
+            <td><b>q₁ (Crédito Insuficiente)</b></td>
+            <td>Cualquier Moneda</td>
+            <td>Saldo total acumulado &lt; S/. 1.20</td>
+            <td><b>q₁ (Permanece)</b></td>
+            <td>s_led (Suma y actualiza montos)</td>
+          </tr>
+          <tr>
+            <td><b>q₁ (Crédito Insuficiente)</b></td>
+            <td>Cualquier Moneda</td>
+            <td>
+              Saldo acumulado ≥ precio del producto más económico disponible
+              (S/. 1.20)
+            </td>
+            <td><b>q₂ (Suficiente)</b></td>
+            <td>s_led (Habilita compras en vitrina)</td>
+          </tr>
+          <tr>
+            <td><b>q₂ (Crédito Suficiente)</b></td>
+            <td>seleccionarProducto</td>
+            <td>
+              Compra ejecutada y saldo remanente es ≥ S/. 1.20 (Permite 2da
+              compra)
+            </td>
+            <td><b>q₂ (Lazo / Permanece)</b></td>
+            <td>Despachar producto, descontar stock, mantener vitrina</td>
+          </tr>
+          <tr>
+            <td><b>q₂ (Crédito Suficiente)</b></td>
+            <td>seleccionarProducto</td>
+            <td>
+              Compra ejecutada y saldo remanente decae por debajo de S/. 1.20
+            </td>
+            <td><b>q₁ (Regresión Dinámica)</b></td>
+            <td>Despachar producto, descontar stock, bloquear vitrina</td>
+          </tr>
+          <tr>
+            <td><b>q₂ (Crédito Suficiente)</b></td>
+            <td>btn_vuelto</td>
+            <td>Petición explícita de liquidación financiera</td>
+            <td><b>☉ q_f (Aceptación)</b></td>
+            <td>s_vuelto (Entrega desglosada de monedas en doble círculo)</td>
+          </tr>
+          <tr>
+            <td><b>☉ q_f (Aceptación)</b></td>
+            <td>ε (Transición instantánea)</td>
+            <td>Caja cerrada y memoria purgada con éxito</td>
+            <td><b>➔ q₀ (Reposo)</b></td>
+            <td>Resetear interfaz a S/. 0.00</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="subtitulo-formal">
+        4. Módulo de Aceptación y Selección Individual por Producto
+      </div>
+      <div class="analisis-producto-caja" id="caja-analisis-dinamico">
+        <div style="text-align: center; color: #94a3b8; padding: 20px">
+          [Ningún producto seleccionado para inspección. Haz clic en uno arriba
+          en la vitrina]
+        </div>
+      </div>
+
+      <div class="subtitulo-formal">
+        5. Rutas Mínimas de Transición (Mapeo Dijkstra de Monedas Eficientes)
+      </div>
+      <div class="grid-dijkstra" id="contenedor-dijkstra"></div>
+    </div>
+
+    <script>
+      const productos = [
+        {
+          id: "A1",
+          nombre: "Coca Cola Sabor Original",
+          precio: 4.5,
+          stock: 5,
+          icono: "🥤",
+        },
+        {
+          id: "A2",
+          nombre: "Agua Mineral San Mateo",
+          precio: 2.2,
+          stock: 4,
+          icono: "💧",
+        },
+        {
+          id: "A3",
+          nombre: "Pepsi Cola Zero",
+          precio: 4.0,
+          stock: 6,
+          icono: "🧃",
+        },
+        {
+          id: "B1",
+          nombre: "Papas Lays Clásicas",
+          precio: 3.8,
+          stock: 5,
+          icono: "🥔",
+        },
+        {
+          id: "B2",
+          fontName: "Galletas Oreo Familiar",
+          nombre: "Galletas Oreo Familiar",
+          precio: 1.5,
+          stock: 8,
+          icono: "🍪",
+        },
+        {
+          id: "C1",
+          nombre: "Chocolate Sublime XL",
+          precio: 2.5,
+          stock: 7,
+          icono: "🍫",
+        },
+        {
+          id: "C2",
+          nombre: "Cuates Picantes",
+          precio: 1.2,
+          stock: 3,
+          icono: "🌶️",
+        },
+        {
+          id: "D1",
+          nombre: "Gatorade Activ",
+          precio: 5.0,
+          stock: 4,
+          icono: "⚡",
+        },
+      ];
+
+      let saldoAcumulado = 0.0;
+      let idProductoSeleccionado = "A3";
+      let productosComprados = [];
+      const PRECIO_MINIMO = 1.2;
+
+      function obtenerEstadoCodigo(monto) {
+        if (monto === 0) return "q₀";
+        if (monto < PRECIO_MINIMO) return "q₁";
+        return "q₂";
+      }
+
+      // CORRECCIÓN 2: LÓGICA DE RENDERIZACIÓN PARA EL BLOQUEO TOTAL CUANDO EL SALDO ES MENOR AL MÍNIMO (S/. 1.20)
+      function renderizarVitrina() {
+        const contenedor = document.getElementById("contenedor-productos");
+        contenedor.innerHTML = "";
+
+        productos.forEach((p) => {
+          let claseEstado =
+            p.id === idProductoSeleccionado ? "seleccionado" : "";
+          let badge = "";
+          let textoFaltante = "";
+          let esComprable = true;
+
+          if (p.stock === 0) {
+            claseEstado += " sin-stock";
+            badge = `<span class="badge-estado" style="background:#ef4444; color:white;">AGOTADO</span>`;
+            esComprable = false;
+          } else if (
+            saldoAcumulado >= p.precio &&
+            saldoAcumulado >= PRECIO_MINIMO
+          ) {
+            claseEstado += " disponible";
+            badge = `<span class="badge-estado badge-disponible">Habilitado</span>`;
+          } else {
+            // Si el saldo es insuficiente para este ítem O si es inferior al mínimo general del autómata, se bloquea estrictamente
+            claseEstado += " bloqueado";
+            badge = `<span class="badge-estado badge-bloqueado">Bloqueado</span>`;
+            let faltante = p.precio - saldoAcumulado;
+            textoFaltante = `Faltan S/. ${faltante.toFixed(2)}`;
+            esComprable = false;
+          }
+
+          // Atributo onclick condicional: si no es comprable ni coincide con la inspección inicial, el click no ejecuta transiciones de compra erróneas
+          let accionClick = `seleccionarEInspeccionar('${p.id}')`;
+          if (saldoAcumulado > 0 && !esComprable && saldoAcumulado < p.precio) {
+            accionClick = `registrarInspeccionBloqueada('${p.id}')`;
+          }
+
+          contenedor.innerHTML += `
+                <div class="tarjeta-producto ${claseEstado}" onclick="${accionClick}">
+                    ${badge}
+                    <div class="producto-icono">${p.icono}</div>
+                    <div class="producto-nombre">${p.nombre}</div>
+                    <div class="producto-precio">S/. ${p.precio.toFixed(2)}</div>
+                    <div class="producto-faltante">${textoFaltante}</div>
+                    <div class="producto-stock">ID: ${p.id} | Stock: ${p.stock}</div>
+                </div>
+            `;
+        });
+
+        actualizarGrafoGlobal();
+        generarModuloDinamico();
+      }
+
+      function seleccionarEInspeccionar(id) {
+        idProductoSeleccionado = id;
+        let prod = productos.find((p) => p.id === id);
+
+        if (saldoAcumulado >= prod.precio && prod.stock > 0) {
+          procesarCompra(prod);
+        } else {
+          registrarLog(`Inspeccionando producto: ${prod.nombre}`);
+          renderizarVitrina();
+        }
+      }
+
+      function registrarInspeccionBloqueada(id) {
+        idProductoSeleccionado = id;
+        let prod = productos.find((p) => p.id === id);
+        registrarLog(
+          `[BLOQUEADO] Intento de selección inválido: ${prod.nombre}. Saldo insuficiente.`,
+        );
+        renderizarVitrina();
+      }
+
+      function depositarMoneda(valor) {
+        if (productosComprados.length > 0 && saldoAcumulado === 0) {
+          limpiarBandejaSalida();
+        }
+
+        saldoAcumulado = parseFloat((saldoAcumulado + valor).toFixed(2));
+        document.getElementById("led-saldo").textContent =
+          `S/. ${saldoAcumulado.toFixed(2)}`;
+        document.getElementById("led-mensaje").textContent =
+          saldoAcumulado >= PRECIO_MINIMO
+            ? "ELIJA SU PRODUCTO"
+            : "INGRESAR MÁS MONEDAS";
+
+        registrarLog(
+          `Moneda ingresada: +S/. ${valor.toFixed(2)} | Saldo actual: S/. ${saldoAcumulado.toFixed(2)}`,
+        );
+        renderizarVitrina();
+      }
+
+      // CORRECCIÓN 1: PROCESAMIENTO DE COMPRA CON AVISO DE "CARRITO / DESPACHO ACTIVO"
+      function procesarCompra(prod) {
+        prod.stock--;
+        saldoAcumulado = parseFloat((saldoAcumulado - prod.precio).toFixed(2));
+        productosComprados.push(`${prod.icono} ${prod.nombre}`);
+
+        // Mostrar indicador superior estilo Carrito del producto seleccionado/despachado
+        const notif = document.getElementById("carrito-notificacion");
+        notif.style.display = "block";
+        notif.innerHTML = `🛒 Último producto despachado: ${prod.icono} ${prod.nombre} (S/. ${prod.precio.toFixed(2)})`;
+
+        document.getElementById("led-saldo").textContent =
+          `S/. ${saldoAcumulado.toFixed(2)}`;
+
+        resetearEstilosFlechas();
+
+        if (saldoAcumulado >= PRECIO_MINIMO) {
+          document.getElementById("led-mensaje").textContent =
+            "ELIJA OTRO PRODUCTO";
+
+          document
+            .getElementById("svg-lazo-q2")
+            .setAttribute("class", "edge-line active");
+          document
+            .getElementById("svg-lazo-q2")
+            .setAttribute("marker-end", "url(#arrow-active)");
+          document
+            .getElementById("svg-label-lazo")
+            .setAttribute("class", "label-text active");
+
+          registrarLog(
+            `[LAZO q₂ ↺] Multi-compra habilitada. Saldo restante suficiente: S/. ${saldoAcumulado.toFixed(2)}`,
+          );
+        } else if (saldoAcumulado > 0 && saldoAcumulado < PRECIO_MINIMO) {
+          document.getElementById("led-mensaje").textContent =
+            "SALDO INSUFICIENTE";
+
+          document
+            .getElementById("svg-arco-regresion")
+            .setAttribute("class", "edge-line active-alert");
+          document
+            .getElementById("svg-arco-regresion")
+            .setAttribute("marker-end", "url(#arrow-alert)");
+          document
+            .getElementById("svg-label-regresion")
+            .setAttribute("class", "label-text active-alert");
+
+          registrarLog(
+            `[REGRESIÓN q₂ → q₁] Saldo insuficiente para re-comprar (S/. ${saldoAcumulado.toFixed(2)}). Todos los ítems bloqueados.`,
+          );
+        }
+
+        actualizarBandejaSalida();
+        renderizarVitrina();
+
+        if (saldoAcumulado === 0) {
+          ejecutarDarVuelto();
+        }
+      }
+
+      function actualizarBandejaSalida() {
+        const bandeja = document.getElementById("bandeja-salida");
+        bandeja.classList.add("activo");
+        let htmlItems = productosComprados
+          .map(
+            (item) =>
+              `<div class="item-entregado">🎁 Dispensado: ${item}</div>`,
+          )
+          .join("");
+        bandeja.innerHTML = htmlItems;
+      }
+
+      function actualizarGrafoGlobal() {
+        const est = obtenerEstadoCodigo(saldoAcumulado);
+        let prefijo = est === "q₀" ? "➔ " : "";
+        document.getElementById("led-estado-mef").textContent =
+          `Estado Actual: ${prefijo}${est}`;
+
+        document.getElementById("svg-q0").setAttribute("class", "state-circle");
+        document.getElementById("svg-q1").setAttribute("class", "state-circle");
+        document.getElementById("svg-q2").setAttribute("class", "state-circle");
+
+        if (est === "q₀") {
+          document
+            .getElementById("svg-q0")
+            .setAttribute("class", "state-circle active");
+        }
+        if (est === "q₁") {
+          document
+            .getElementById("svg-q1")
+            .setAttribute("class", "state-circle active");
+          document
+            .getElementById("svg-edge-q0-q1")
+            .setAttribute("class", "edge-line active");
+          document
+            .getElementById("svg-edge-q0-q1")
+            .setAttribute("marker-end", "url(#arrow-active)");
+          document
+            .getElementById("svg-label-q0-q1")
+            .setAttribute("class", "label-text active");
+        }
+        if (est === "q₂") {
+          document
+            .getElementById("svg-q2")
+            .setAttribute("class", "state-circle active");
+          document
+            .getElementById("svg-edge-q0-q1")
+            .setAttribute("class", "edge-line active");
+          document
+            .getElementById("svg-edge-q0-q1")
+            .setAttribute("marker-end", "url(#arrow-active)");
+          document
+            .getElementById("svg-edge-q1-q2")
+            .setAttribute("class", "edge-line active");
+          document
+            .getElementById("svg-edge-q1-q2")
+            .setAttribute("marker-end", "url(#arrow-active)");
+          document
+            .getElementById("svg-label-q1-q2")
+            .setAttribute("class", "label-text active");
+        }
+      }
+
+      function generarModuloDinamico() {
+        const caja = document.getElementById("caja-analisis-dinamico");
+        let prod = productos.find((p) => p.id === idProductoSeleccionado);
+        if (!prod) return;
+
+        let estActual = obtenerEstadoCodigo(saldoAcumulado);
+        let faltanteEnQ1 = (
+          prod.precio - (saldoAcumulado < PRECIO_MINIMO ? saldoAcumulado : 0)
+        ).toFixed(2);
+        let faltanteEnQ2 = (prod.precio - saldoAcumulado).toFixed(2);
+
+        let colorQ0 = estActual === "q₀" ? "#38bdf8" : "#64748b";
+        let fillQ0 = estActual === "q₀" ? "#1e2638" : "#1a1d29";
+
+        let colorQ1 = estActual === "q₁" ? "#38bdf8" : "#64748b";
+        let fillQ1 = estActual === "q₁" ? "#1e2638" : "#1a1d29";
+
+        let colorQ2 = "#64748b";
+        let fillQ2 = "#1a1d29";
+        let flechaQ2QF = "#475569";
+        let markerQF = "url(#arrow)";
+        let strokeAnilloFinal = "#64748b";
+        let fillAnilloFinal = "#1a1d29";
+        let displayLazoDobleCompra = "none";
+
+        if (estActual === "q₂") {
+          if (saldoAcumulado < prod.precio) {
+            colorQ2 = "#f59e0b";
+            fillQ2 = "rgba(245,158,11,0.1)";
+          } else {
+            colorQ2 = "#10b981";
+            fillQ2 = "rgba(16,185,129,0.15)";
+            flechaQ2QF = "#10b981";
+            markerQF = "url(#arrow-success)";
+            strokeAnilloFinal = "#10b981";
+            fillAnilloFinal = "rgba(16,185,129,0.1)";
+            displayLazoDobleCompra = "block";
+          }
+        }
+
+        caja.innerHTML = `
+            <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #2d334a; padding-bottom:10px;">
+                <span style="font-size:16px; font-weight:bold; color:#f59e0b;">Sub-Grafo Específico: ${prod.icono} ${prod.nombre} (S/. ${prod.precio.toFixed(2)})</span>
+                <span style="font-size:12px; background:#2d334a; padding:4px 10px; border-radius:8px;">Saldo en máquina: S/. ${saldoAcumulado.toFixed(2)}</span>
+            </div>
+
+            <div class="mini-diagrama-box">
+                <svg viewBox="0 0 750 140" style="max-width: 700px;">
+                    <path d="M 10 70 L 45 70" fill="none" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)" />
+                    <circle cx="80" cy="70" r="24" fill="${fillQ0}" stroke="${colorQ0}" stroke-width="2.5" />
+                    <text x="80" y="74" text-anchor="middle" font-size="11" font-family="monospace" fill="#fff">q₀</text>
+                    
+                    <path d="M 104 70 L 176 70" fill="none" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)" />
+                    <text x="140" y="60" text-anchor="middle" font-size="9" fill="#64748b" font-family="monospace">Ingreso</text>
+
+                    <circle cx="200" cy="70" r="24" fill="${fillQ1}" stroke="${colorQ1}" stroke-width="2.5" />
+                    <text x="200" y="74" text-anchor="middle" font-size="11" font-family="monospace" fill="#fff">q₁</text>
+                    
+                    <path d="M 224 70 L 296 70" fill="none" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)" />
+                    <text x="260" y="60" text-anchor="middle" font-size="9" fill="#64748b" font-family="monospace">Acumula</text>
+
+                    <circle cx="320" cy="70" r="24" fill="${fillQ2}" stroke="${colorQ2}" stroke-width="2.5" />
+                    <text x="320" y="74" text-anchor="middle" font-size="11" font-family="monospace" fill="#fff">q₂</text>
+                    
+                    <path d="M 305 48 C 285 10, 355 10, 335 48" fill="none" stroke="#10b981" stroke-width="1.5" style="display:${displayLazoDobleCompra};" marker-end="url(#arrow-success)" />
+                    <text x="320" y="8" text-anchor="middle" font-size="8" fill="#10b981" font-family="monospace" style="display:${displayLazoDobleCompra};">¿Saldo restante ≥ precio? (Permite 2 productos)</text>
+
+                    <path d="M 344 70 L 516 70" fill="none" stroke="${flechaQ2QF}" stroke-width="2" marker-end="${markerQF}" />
+                    <text x="430" y="58" text-anchor="middle" font-size="10" fill="${flechaQ2QF}" font-weight="bold" font-family="monospace">Monto ≥ S/.${prod.precio.toFixed(2)}</text>
+
+                    <circle cx="550" cy="70" r="24" fill="${fillAnilloFinal}" stroke="${strokeAnilloFinal}" stroke-width="2.5" />
+                    <circle cx="550" cy="70" r="19" fill="none" stroke="${strokeAnilloFinal}" stroke-width="1.5" />
+                    <text x="550" y="74" text-anchor="middle" font-size="11" font-family="monospace" fill="#fff">q_f</text>
+                    <text x="550" y="110" text-anchor="middle" font-size="9" fill="${strokeAnilloFinal}" font-weight="bold">((Aceptación))</text>
+                </svg>
+            </div>
+
+            <div style="font-size:12px; color:#94a3b8; font-weight:bold; text-transform:uppercase; margin-top:5px;">Tabla de Aceptación Particular del Producto</div>
+            <table class="tabla-formal">
+                <thead>
+                    <tr>
+                        <th>Estado Actual</th>
+                        <th>Condición de Saldo del Sistema</th>
+                        <th>Transición Esperada (δ)</th>
+                        <th>Resultado Lógico para este Producto</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr class="${estActual === "q₀" ? "resaltada" : ""}">
+                        <td><b>➔ q₀ (Reposo)</b></td>
+                        <td>Saldo = S/. 0.00</td>
+                        <td>Permanece en q₀</td>
+                        <td><span style="color:#ef4444;">❌ Bloqueado Total</span> (Faltan S/. ${prod.precio.toFixed(2)})</td>
+                    </tr>
+                    <tr class="${estActual === "q₁" ? "resaltada" : ""}">
+                        <td><b>q₁ (Insuficiente)</b></td>
+                        <td>S/. 0.00 &lt; Saldo &lt; S/. 1.20</td>
+                        <td>Transiciona a q₁ o q₂</td>
+                        <td><span style="color:#ef4444;">❌ Bloqueado</span> (Faltan S/. ${faltanteEnQ1})</td>
+                    </tr>
+                    <tr class="${estActual === "q₂" && saldoAcumulado < prod.precio ? "resaltada" : ""}">
+                        <td><b>q₂ (Crédito General)</b></td>
+                        <td>S/. 1.20 ≤ Saldo &lt; S/. ${prod.precio.toFixed(2)}</td>
+                        <td>Permanece en q₂ (Permite comprar otros productos más baratos)</td>
+                        <td><span style="color:#f59e0b;">⚠️ Saldo Insuficiente para este ítem</span> (Faltan S/. ${faltanteEnQ2})</td>
+                    </tr>
+                    <tr class="${estActual === "q₂" && saldoAcumulado >= prod.precio ? "resaltada" : ""}">
+                        <td><b>q₂ (Crédito Óptimo)</b></td>
+                        <td>Saldo acumulado ≥ S/. ${prod.precio.toFixed(2)}</td>
+                        <td><b>Transiciona a ☉ q_f (Despacho / Doble Círculo)</b></td>
+                        <td><span style="color:#10b981; font-weight:bold;">✔ HABILITADO - CLIC PARA COMPRA INMEDIATA (Soporta múltiples compras)</span></td>
+                    </tr>
+                </tbody>
+            </table>
+        `;
+      }
+
+      function resetearEstilosFlechas() {
+        document
+          .getElementById("svg-lazo-q2")
+          .setAttribute("class", "edge-line");
+        document
+          .getElementById("svg-lazo-q2")
+          .setAttribute("marker-end", "url(#arrow)");
+        document
+          .getElementById("svg-label-lazo")
+          .setAttribute("class", "label-text");
+
+        document
+          .getElementById("svg-arco-regresion")
+          .setAttribute("class", "edge-line");
+        document
+          .getElementById("svg-arco-regresion")
+          .setAttribute("marker-end", "url(#arrow)");
+        document
+          .getElementById("svg-label-regresion")
+          .setAttribute("class", "label-text");
+
+        document
+          .getElementById("svg-edge-q2-qf")
+          .setAttribute("class", "edge-line");
+        document
+          .getElementById("svg-edge-q2-qf")
+          .setAttribute("marker-end", "url(#arrow)");
+        document
+          .getElementById("svg-label-q2-qf")
+          .setAttribute("class", "label-text");
+
+        document
+          .getElementById("svg-arco-epsilon")
+          .setAttribute("class", "edge-line");
+        document
+          .getElementById("svg-arco-epsilon")
+          .setAttribute("marker-end", "url(#arrow)");
+        document
+          .getElementById("svg-label-epsilon")
+          .setAttribute("class", "label-text");
+
+        document.getElementById("svg-qf").setAttribute("class", "state-circle");
+        document
+          .getElementById("svg-qf-inner")
+          .setAttribute("stroke", "#64748b");
+        document
+          .getElementById("svg-qf-inner")
+          .setAttribute("stroke-width", "1");
+      }
+
+      function ejecutarDarVuelto() {
+        if (productosComprados.length === 0 && saldoAcumulado === 0) return;
+
+        resetearEstilosFlechas();
+
+        document
+          .getElementById("svg-qf")
+          .setAttribute("class", "state-circle active-final");
+        document
+          .getElementById("svg-qf-inner")
+          .setAttribute("stroke", "#10b981");
+        document
+          .getElementById("svg-qf-inner")
+          .setAttribute("stroke-width", "3");
+
+        document
+          .getElementById("svg-edge-q2-qf")
+          .setAttribute("class", "edge-line active-success");
+        document
+          .getElementById("svg-edge-q2-qf")
+          .setAttribute("marker-end", "url(#arrow-success)");
+        document
+          .getElementById("svg-label-q2-qf")
+          .setAttribute("class", "label-text active");
+
+        let vueltoEntregar = saldoAcumulado;
+        let desglose = calcularCambioEfectivo(vueltoEntregar);
+        const bandeja = document.getElementById("bandeja-salida");
+
+        let htmlItems = productosComprados
+          .map(
+            (item) => `<div class="item-entregado">🎁 Recoger: ${item}</div>`,
+          )
+          .join("");
+        if (productosComprados.length === 0)
+          htmlItems = `<div class="item-entregado">💰 Devolución de Dinero</div>`;
+
+        bandeja.innerHTML =
+          htmlItems +
+          `<div class="cambio-entregado">✔ Vuelto: S/. ${vueltoEntregar.toFixed(2)} <br> [${desglose}]</div>`;
+        registrarLog(
+          `[TRANSICIÓN ☉ q_f] Procesando salida y vuelto en Estado de Aceptación con Doble Anillo.`,
+        );
+
+        // Ocultar indicador superior estilo carrito al finalizar ciclo
+        document.getElementById("carrito-notificacion").style.display = "none";
+
+        setTimeout(() => {
+          resetearEstilosFlechas();
+          document
+            .getElementById("svg-arco-epsilon")
+            .setAttribute("class", "edge-line active-success");
+          document
+            .getElementById("svg-arco-epsilon")
+            .setAttribute("marker-end", "url(#arrow-success)");
+          document
+            .getElementById("svg-label-epsilon")
+            .setAttribute("class", "label-text active");
+
+          saldoAcumulado = 0.0;
+          productosComprados = [];
+          document.getElementById("led-saldo").textContent = `S/. 0.00`;
+          document.getElementById("led-mensaje").textContent =
+            "INGRESE MONEDAS";
+
+          setTimeout(() => {
+            resetearEstilosFlechas();
+            renderizarVitrina();
+            registrarLog(
+              `[TRANSICIÓN ε] Memoria purgada de forma inmediata: δ(q_f, ε) = q₀`,
+            );
+          }, 600);
+        }, 1200);
+      }
+
+      function calcularCambioEfectivo(monto) {
+        let centimos = Math.round(monto * 100);
+        let monedas = [500, 200, 100, 50, 20, 10];
+        let nombres = {
+          500: "S/.5",
+          200: "S/.2",
+          100: "S/.1",
+          50: "0.50c",
+          20: "0.20c",
+          10: "0.10c",
+        };
+        let resultado = [];
+
+        monedas.forEach((m) => {
+          let cantidad = Math.floor(centimos / m);
+          if (cantidad > 0) {
+            resultado.push(`${cantidad} de ${nombres[m]}`);
+            centimos %= m;
+          }
+        });
+        return resultado.length > 0 ? resultado.join(", ") : "Sin cambio";
+      }
+
+      function limpiarBandejaSalida() {
+        const bandeja = document.getElementById("bandeja-salida");
+        bandeja.classList.remove("activo");
+        bandeja.innerHTML = `<span style="color: #475569; font-size: 12px;">Bandeja Vacía</span>`;
+      }
+
+      function calcularDijkstraRutas() {
+        const contenedor = document.getElementById("contenedor-dijkstra");
+        contenedor.innerHTML = "";
+
+        productos.forEach((p) => {
+          let rutaText = "";
+          if (p.precio === 4.5)
+            rutaText = "➔ q₀ → q₂.00 → q₄.00 → q₄.50 (3 mon)";
+          else if (p.precio === 2.2) rutaText = "➔ q₀ → q₂.00 → q₂.20 (2 mon)";
+          else if (p.precio === 4.0) rutaText = "➔ q₀ → q₂.00 → q₄.00 (2 mon)";
+          else if (p.precio === 3.8)
+            rutaText = "➔ q₀ → q₂.00 → q₃.00 → q₃.50 → q₃.80 (4 mon)";
+          else if (p.precio === 1.5) rutaText = "➔ q₀ → q₁.00 → q₁.50 (2 mon)";
+          else if (p.precio === 2.5) rutaText = "➔ q₀ → q₂.00 → q₂.50 (2 mon)";
+          else if (p.precio === 1.2) rutaText = "➔ q₀ → q₁.00 → q₁.20 (2 mon)";
+          else if (p.precio === 5.0) rutaText = "➔ q₀ → q₅.00 (1 mon)";
+
+          contenedor.innerHTML += `
+                <div class="card-dijkstra">
+                    <div class="dijkstra-header">
+                        <span>${p.icono} ${p.nombre}</span>
+                        <span style="color:#f59e0b;">S/. ${p.precio.toFixed(2)}</span>
+                    </div>
+                    <div class="dijkstra-ruta">${rutaText}</div>
+                </div>
+            `;
+        });
+      }
+
+      function registrarLog(mensaje) {
+        const log = document.getElementById("consola-log");
+        let hora = new Date().toLocaleTimeString([], {
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+        });
+        log.innerHTML += `<div class="log-linea">[${hora}] ${mensaje}</div>`;
+        log.scrollTop = log.scrollHeight;
+      }
+
+      renderizarVitrina();
+      calcularDijkstraRutas();
+    </script>
+  </body>
+</html>
